@@ -1,40 +1,40 @@
 # hplip-lj-reverse
 
-对 HP 闭源打印插件 `lj-x86_64.so`（hplip-plugin 3.26.10）的源码级逆向重建，用于在 Linux 上驱动 HP LaserJet M1136 MFP 等使用 JetReady 协议的机型。
+A source-level reconstruction of HP's closed-source print plugin `lj-x86_64.so` (from `hplip-plugin` 3.26.10), used to drive HP LaserJet M1136 MFP and other printers that speak the JetReady protocol on Linux.
 
-- `lj_reverse.c`：根据官方二进制逐函数反汇编还原的 5 个导出函数：
+- `lj_reverse.c`: the five exported functions reconstructed from a function-by-function disassembly of the official binary:
   - `hp_init_lib`
   - `hpOutputBie`
   - `hp_encode_bits_to_jbig`
   - `write_comp_byte`
   - `HPJetReadyCompress`
-- `hpjbig_wrapper.h`：HP 公开的 `hpjbig` 头文件中的数据结构定义。
-- `jbigkit-2.0/`：原插件内嵌的 JBIG-KIT 2.0 源码（Markus Kuhn，GPL）。
-- `verify.py`：与原版官方插件的逐字节差分测试。
+- `hpjbig_wrapper.h`: data structure definitions from HP's public `hpjbig` header.
+- `jbigkit-2.0/`: JBIG-KIT 2.0 sources (Markus Kuhn, GPL), the same version embedded in the original plugin.
+- `verify.py`: byte-for-byte differential test suite against the original official plugin.
 
-## 构建
+## Build
 
 ```bash
 make
 ```
 
-生成 `lj-x86_64.so`，不依赖系统 `libjbig`，导出符号与原版一致。
+Produces `lj-x86_64.so` with no dependency on the system `libjbig`; its exported symbol table matches the original.
 
-## 验证
+## Verification
 
-将官方插件解包到 `/tmp/hp-plugin-extract/lj-x86_64.so`（或把路径作为参数传入）：
+Extract the official plugin to `/tmp/hp-plugin-extract/lj-x86_64.so` (or pass its path as an argument):
 
 ```bash
 make check
-# 或
+# or
 python3 verify.py /path/to/official/lj-x86_64.so ./lj-x86_64.so
 ```
 
-测试覆盖 `HPJetReadyCompress`（宽度 1–1024、长 run、随机/纯色图像、NULL 输入）、`hp_encode_bits_to_jbig`、`hp_init_lib`、`write_comp_byte` 与 `hpOutputBie`，结果与原版逐字节一致。
+Tests cover `HPJetReadyCompress` (widths 1–1024, long runs, random/solid images, NULL input), `hp_encode_bits_to_jbig`, `hp_init_lib`, `write_comp_byte` and `hpOutputBie`. All outputs match the original byte for byte.
 
-## 安装
+## Install
 
-备份原插件后替换（需要 root）：
+Back up the original plugin, then replace it (requires root):
 
 ```bash
 sudo cp /usr/share/hplip/prnt/plugins/lj-x86_64.so /usr/share/hplip/prnt/plugins/lj-x86_64.so.bak
@@ -43,11 +43,11 @@ sudo chmod 755 /usr/share/hplip/prnt/plugins/lj-x86_64.so
 sudo systemctl restart cups
 ```
 
-已在 HP LaserJet M1136 MFP（CUPS 队列 `HP-M1136`，hpcups 驱动）上实际打印测试页成功。
+Tested with a real test page on an HP LaserJet M1136 MFP (CUPS queue `HP-M1136`, hpcups driver).
 
-## 说明
+## Notes
 
-- 原版插件内嵌 JBIG-KIT 2.0，本仓库直接使用相同版本源码静态编译，因此行为与符号表与原版一致。
-- 唯一已知差异：`jbg_version` 字符串中的授权码（原版为 HP 的商业授权码，本仓库为 `GPL`）。
-- 本仓库不包含 HP 的二进制文件；`reference/` 已加入 `.gitignore`。
-- 仅用于互操作性研究与个人使用，请遵守所在地法律及 HP 的许可条款。
+- The original plugin statically embeds JBIG-KIT 2.0. This repository compiles the same source version in, so behavior and the exported symbol table match the original.
+- Known difference: the license string in `jbg_version` (HP's commercial license code in the original vs. `GPL` here).
+- This repository contains no HP binaries; `reference/` is in `.gitignore`.
+- For interoperability research and personal use only. Follow the laws of your jurisdiction and HP's license terms.
